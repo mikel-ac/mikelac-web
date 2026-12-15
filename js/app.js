@@ -12,7 +12,7 @@
   // versión de los archivos de vídeo/imagen propios. Subir este número cuando se
   // cambie un loop o un frame de carga obliga al navegador a descargarlos de nuevo
   // (evita que sirva una copia vieja guardada en caché).
-  var ASSET_VER = "13";
+  var ASSET_VER = "14";
   function ver(u){
     if (!u) return u;
     if (/^data:/.test(u) || /^https?:/.test(u)) return u; // no tocar dataURL ni externos
@@ -147,8 +147,8 @@
               '</div></a>';
     }
     el.innerHTML =
-      '<video class="cvid" autoplay muted loop playsinline poster="' + ver("assets/corp_poster.jpg") + '">' +
-        '<source src="' + ver("assets/corp.mp4") + '" type="video/mp4"></video>' +
+      // preload="none" + data-src: el vídeo NO se descarga hasta entrar en la sección
+      '<video class="cvid" muted loop playsinline preload="none" poster="' + ver("assets/corp_poster.jpg") + '" data-src="' + ver("assets/corp.mp4") + '"></video>' +
       '<div class="cscrim"></div>' +
       '<div class="ctext">' +
         '<h2 class="ptitle">' + esc(k.title || "Vídeos corporativos") + '</h2>' +
@@ -163,7 +163,7 @@
     var el = document.getElementById("view-vis");
     if (el) el.innerHTML =
       (v.poster ? '<div class="poster" style="background-image:url(\'' + ver(v.poster) + '\')"></div>' : '') +
-      (v.loop ? '<video muted loop playsinline ' + (v.poster ? 'poster="' + ver(v.poster) + '"' : '') + '><source src="' + ver(v.loop) + '" type="video/mp4"></video>' : '') +
+      (v.loop ? '<video muted loop playsinline preload="none" ' + (v.poster ? 'poster="' + ver(v.poster) + '" ' : '') + 'data-src="' + ver(v.loop) + '"></video>' : '') +
       '<div class="scrim"></div>' +
       '<div class="vcopy">' +
         '<h2 class="vtitle">' + esc(v.title || "Visuales") + '</h2>' +
@@ -213,9 +213,36 @@
     var box = document.getElementById("coLinks"); if (!box) return;
     box.innerHTML = contactBlock();
   }
+  // ---------- capas de navegación (para que el botón ATRÁS del móvil funcione) ----------
+  // Cada capa abierta (sección, contacto, reproductor) añade un paso al historial.
+  // Así, en Android, "atrás" cierra la capa en vez de sacarte de la web.
+  var histStack = [];
+  function histPush(kind){
+    histStack.push(kind);
+    try{ history.pushState({ capa: kind, n: histStack.length }, "", location.href); }catch(e){}
+  }
+  function histClose(kind){           // cerrar desde la interfaz (✕, Esc, fondo)
+    if (histStack[histStack.length - 1] === kind){ history.back(); return true; }
+    return false;                      // sin paso en el historial: cerrar a mano
+  }
+  window.addEventListener("popstate", function(){
+    var k = histStack.pop();
+    if (k === "player") closePlayerNow();
+    else if (k === "contact") closeContactNow();
+    else if (k === "view") showView("proyectos");
+  });
+
   var contactOv = document.getElementById("contactOv");
-  function openContact(){ if (contactOv) contactOv.classList.add("open"); }
-  function closeContact(){ if (contactOv) contactOv.classList.remove("open"); }
+  function closeContactNow(){ if (contactOv) contactOv.classList.remove("open"); }
+  function openContact(){
+    if (!contactOv || contactOv.classList.contains("open")) return;
+    contactOv.classList.add("open");
+    histPush("contact");
+  }
+  function closeContact(){
+    if (!contactOv || !contactOv.classList.contains("open")) return;
+    if (!histClose("contact")) closeContactNow();
+  }
   if (contactOv){
     contactOv.querySelector(".co-close").addEventListener("click", closeContact);
     contactOv.addEventListener("click", function(e){ if (e.target === contactOv) closeContact(); });
@@ -278,6 +305,10 @@
       }
     }
     document.body.classList.toggle("scrolled", scroller.scrollTop > vh() * 0.6);
+    // el loop de la home se pausa al alejarse de ella (ahorra batería)
+    if (heroVideo){
+      if (scroller.scrollTop > vh() * 1.4) stopVideo(heroVideo); else startVideo(heroVideo);
+    }
   }
   scroller.addEventListener("scroll", updateHeader, { passive:true });
   window.addEventListener("resize", updateHeader);
@@ -288,7 +319,26 @@
     var el = scroller.querySelector(sel);
     if (el) el.scrollIntoView({ behavior: "smooth" });
   }
-  var visVideo = document.querySelector("#view-vis video");
+  // ---------- vídeos: solo se descarga y se reproduce el de la vista visible ----------
+  var heroVideo = scroller.querySelector(".hero video");
+  var corpVideo = document.querySelector("#view-corp .cvid");
+  var visVideo  = document.querySelector("#view-vis video");
+  function startVideo(v){
+    if (!v) return;
+    // si aún no tiene fuente (preload="none"), se la damos ahora: primera carga
+    if (!v.getAttribute("src") && v.getAttribute("data-src")){
+      v.setAttribute("src", v.getAttribute("data-src"));
+      try{ v.load(); }catch(e){}
+    }
+    if (!v.paused) return;
+    try{ var pr = v.play(); if (pr && pr.catch) pr.catch(function(){}); }catch(e){}
+  }
+  function stopVideo(v){ if (v){ try{ v.pause(); }catch(e){} } }
+  function videosFor(view){
+    if (view === "corp"){ stopVideo(heroVideo); stopVideo(visVideo); startVideo(corpVideo); }
+    else if (view === "vis"){ stopVideo(heroVideo); stopVideo(corpVideo); startVideo(visVideo); }
+    else { stopVideo(corpVideo); stopVideo(visVideo); startVideo(heroVideo); }
+  }
   function setHd(bg){
     document.body.classList.remove("hd-black","hd-red","hd-full");
     document.body.classList.add("hd-" + bg);
@@ -301,18 +351,29 @@
     if (name === "corp"){ setHd("black"); document.body.classList.add("scrolled"); }
     else if (name === "vis"){ setHd("full"); document.body.classList.add("scrolled"); }
     else { updateHeader(); }
-    // loop de visuales solo activo en su vista
-    if (visVideo){ if (name === "vis"){ try{ visVideo.play(); }catch(e){} } else { try{ visVideo.pause(); }catch(e){} } }
+    videosFor(name);
     window.scrollTo(0,0);
   }
+  // Ir a una sección (Corporativo / Visuales): ocupa UNA sola capa de historial,
+  // de modo que "atrás" desde cualquiera de ellas devuelve a Proyectos.
+  function goSection(name){
+    var yaEnSeccion = (histStack[histStack.length - 1] === "view");
+    showView(name);
+    if (!yaEnSeccion) histPush("view");
+  }
   function toProyectos(then){
+    if (histStack[histStack.length - 1] === "view"){
+      history.back();                    // popstate hace el showView("proyectos")
+      if (then) setTimeout(then, 60);
+      return;
+    }
     showView("proyectos");
     if (then) setTimeout(then, 30);
   }
   document.querySelectorAll("[data-top]").forEach(function(a){ a.addEventListener("click", function(e){ e.preventDefault(); toProyectos(function(){ scroller.scrollTo({ top:0, behavior:"smooth" }); }); closeMenu(); }); });
   document.querySelectorAll("[data-nav='proyectos']").forEach(function(a){ a.addEventListener("click", function(e){ e.preventDefault(); toProyectos(function(){ goTo(".screen:nth-of-type(2)"); }); closeMenu(); }); });
-  document.querySelectorAll("[data-nav='corporativo'],[data-go='corporativo']").forEach(function(a){ a.addEventListener("click", function(e){ e.preventDefault(); showView("corp"); closeMenu(); }); });
-  document.querySelectorAll("[data-nav='visuales'],[data-go='visuales']").forEach(function(a){ a.addEventListener("click", function(e){ e.preventDefault(); showView("vis"); closeMenu(); }); });
+  document.querySelectorAll("[data-nav='corporativo'],[data-go='corporativo']").forEach(function(a){ a.addEventListener("click", function(e){ e.preventDefault(); goSection("corp"); closeMenu(); }); });
+  document.querySelectorAll("[data-nav='visuales'],[data-go='visuales']").forEach(function(a){ a.addEventListener("click", function(e){ e.preventDefault(); goSection("vis"); closeMenu(); }); });
   document.querySelectorAll("[data-nav='contacto']").forEach(function(a){ a.addEventListener("click", function(e){ e.preventDefault(); closeMenu(); openContact(); }); });
 
   // ---------- menú móvil ----------
@@ -346,14 +407,19 @@
     } else {
       mdesc.innerHTML = ""; mdesc.style.display = "none"; moreBtn.classList.remove("show");
     }
-    vidBox.innerHTML = '<iframe src="' + embedOf(p) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
+    vidBox.innerHTML = '<iframe src="' + embedOf(p) + '" title="' + esc(p.title) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
     modal.classList.add("open");
+    histPush("player");
     // tras pintar, comprobar si la descripción se corta para mostrar "Ver más"
     if (p.desc) requestAnimationFrame(function(){
       if (mdesc.scrollHeight - mdesc.clientHeight > 2) moreBtn.classList.add("show");
     });
   }
-  function closePlayer(){ modal.classList.remove("open"); vidBox.innerHTML = ""; }
+  function closePlayerNow(){ modal.classList.remove("open"); vidBox.innerHTML = ""; }
+  function closePlayer(){
+    if (!modal.classList.contains("open")) return;
+    if (!histClose("player")) closePlayerNow();
+  }
   if (moreBtn) moreBtn.addEventListener("click", function(){
     var clamped = mdesc.classList.toggle("clamp");
     moreBtn.textContent = clamped ? "Ver más" : "Ver menos";

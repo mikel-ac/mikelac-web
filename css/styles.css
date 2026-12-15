@@ -10,6 +10,9 @@
 }
 *{ margin:0; padding:0; box-sizing:border-box; }
 html,body{ height:100%; }
+/* En Android, al tocar, el navegador pinta un recuadro gris sobre enlaces y
+   botones. Lo quitamos: la web ya da su propia respuesta al toque. */
+html{ -webkit-tap-highlight-color:rgba(0,0,0,0); }
 body{ background:#000; color:#fff; font-family:var(--serif); -webkit-font-smoothing:antialiased; overflow:hidden; }
 
 /* cursor PLAY (escritorio): se aplica a las zonas reproducibles */
@@ -303,7 +306,7 @@ body.v-vis  #view-vis{ display:flex; }
 .co-foot .lkrow .mini svg{ width:21px; height:21px; }
 .co-foot .lkrow .val{ font-family:var(--serif); font-weight:500; font-size:clamp(18px,1.3vw,23px); }
 .co-foot .lkrow:hover .val{ text-decoration:underline; text-underline-offset:4px; }
-@media (max-width:760px){ .co-foot{ flex-direction:column; align-items:flex-start; gap:18px; } .co-inner{ padding:14vh 8vw 9vh; } }
+@media (max-width:820px){ .co-foot{ flex-direction:column; align-items:flex-start; gap:18px; } .co-inner{ padding:14vh 8vw 9vh; } }
 
 /* ---------- Reproductor (modal) ---------- */
 .modal{ position:fixed; inset:0; z-index:900; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.98); padding:4vh 4vw; }
