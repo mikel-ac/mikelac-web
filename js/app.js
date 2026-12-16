@@ -432,6 +432,22 @@
   modal.addEventListener("click", function(e){ if (e.target === modal) closePlayer(); });
   document.addEventListener("keydown", function(e){ if (e.key === "Escape") { closePlayer(); closeContact(); } });
 
+  // ---------- respuesta al toque ----------
+  // En móvil no hay cursor, así que marcamos el elemento mientras el dedo está
+  // encima. (El estado :active del navegador no es fiable en táctil.)
+  var TOCABLES = ".hd .brand, .hd nav a, .hd .env, .hd .burger, .cue.clickable, .overlay a, .co-foot .lkrow";
+  function soltar(){
+    var m = document.querySelectorAll(".pressed");
+    for (var i = 0; i < m.length; i++) m[i].classList.remove("pressed");
+  }
+  document.addEventListener("touchstart", function(e){
+    var t = e.target && e.target.closest ? e.target.closest(TOCABLES) : null;
+    if (t) t.classList.add("pressed");
+  }, { passive:true });
+  document.addEventListener("touchend", soltar, { passive:true });
+  document.addEventListener("touchcancel", soltar, { passive:true });
+  document.addEventListener("touchmove", soltar, { passive:true });   // si arrastra, no era un toque
+
   // marca primera pantalla como "in" desde el principio
   if (screens[0]) { screens[0].classList.add("in"); }
   document.body.classList.add("v-proyectos");

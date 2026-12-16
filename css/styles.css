@@ -28,16 +28,25 @@ body{ background:#000; color:#fff; font-family:var(--serif); -webkit-font-smooth
 /* Zona táctil ampliada en altura (48px), conservando el ancho del texto */
 .hd .brand::after{ content:""; position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); height:48px; }
 body.scrolled .hd .brand{ opacity:1; transform:none; pointer-events:auto; }
+/* El nombre responde igual que el resto del menú: se atenúa al pasar el cursor
+   y mientras se mantiene el dedo encima (en móvil no hay cursor, y esto es lo
+   único que confirma que se ha tocado). Transición rápida solo en ese estado,
+   para que la respuesta sea inmediata y no herede el fundido de aparición. */
+body.scrolled .hd .brand:hover,
+body.scrolled .hd .brand:active,
+body.scrolled .hd .brand.pressed{ opacity:.6; transition:opacity .12s ease; }
 .hd nav{ display:flex; align-items:center; gap:30px; }
 .hd nav a{ position:relative; font-family:var(--sans); text-transform:uppercase; letter-spacing:1.6px; font-size:12px; color:currentColor; text-decoration:none; opacity:1; }
 /* Zona de clic ampliada en altura (40px) sin alterar el aspecto: el texto mide
    solo ~14px de alto, por debajo del mínimo recomendado para puntero (24px). */
 .hd nav a::after{ content:""; position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); height:40px; }
-.hd nav a:hover{ opacity:.65; }
+.hd nav a{ transition:opacity .15s ease; }
+.hd nav a:hover, .hd nav a:active, .hd nav a.pressed{ opacity:.6; }
 .hd .env{ position:relative; width:22px; height:22px; color:currentColor; background:none; border:0; cursor:pointer; opacity:1; transition:opacity .18s ease; }
 .hd .env::after{ content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:40px; height:40px; }
-.hd .env:hover{ opacity:.65; }
-.hd .burger{ cursor:pointer; position:relative; }
+.hd .env:hover, .hd .env:active, .hd .env.pressed{ opacity:.6; }
+.hd .burger{ cursor:pointer; position:relative; opacity:1; transition:opacity .15s ease; }
+.hd .burger:hover, .hd .burger:active, .hd .burger.pressed{ opacity:.6; }
 /* Zona táctil ampliada (48x48, el mínimo recomendado para el dedo) sin alterar
    el aspecto ni la maquetación: es un área invisible centrada sobre el icono. */
 .hd .burger::after{ content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
@@ -65,7 +74,9 @@ body.hd-full .hd{ mix-blend-mode:normal; color:#fff; }
 .overlay.open{ transform:none; }
 .overlay .close{ position:absolute; top:22px; right:6vw; background:none; border:0; color:var(--ink); font-size:30px; line-height:1; cursor:pointer;
   display:flex; align-items:center; justify-content:center; width:48px; height:48px; margin:-9px -12px 0 0; }
-.overlay a{ font-family:var(--serif); text-transform:uppercase; color:var(--ink); text-decoration:none; font-size:clamp(34px,9vw,64px); line-height:1.12; }
+.overlay a{ font-family:var(--serif); text-transform:uppercase; color:var(--ink); text-decoration:none; font-size:clamp(34px,9vw,64px); line-height:1.12;
+  opacity:1; transition:opacity .15s ease; }
+.overlay a:active, .overlay a.pressed{ opacity:.55; }
 
 /* ---------- Scroller / pantallas ---------- */
 #scroller{ height:100dvh; overflow-y:scroll; scroll-snap-type:y mandatory; scroll-behavior:smooth; }
@@ -160,8 +171,9 @@ body.hd-full .hd{ mix-blend-mode:normal; color:#fff; }
       font-family:var(--sans); font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:var(--cue); animation:bob 2.6s ease-in-out infinite; }
 .cue .ar{ font-size:13px; }
 .cue.hidden{ display:none; }
-.cue.clickable{ cursor:pointer; }
+.cue.clickable{ cursor:pointer; transition:color .15s ease, opacity .15s ease; }
 .cue.clickable:hover{ color:#fff; }
+.cue.clickable:active, .cue.clickable.pressed{ color:#fff; opacity:.6; }
 @keyframes bob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(5px);} }
 
 /* ---------- Pantalla 01 (intro) ---------- */
@@ -305,7 +317,9 @@ body.v-vis  #view-vis{ display:flex; }
 .co-foot .lkrow .mini{ width:21px; height:21px; flex:none; display:flex; }
 .co-foot .lkrow .mini svg{ width:21px; height:21px; }
 .co-foot .lkrow .val{ font-family:var(--serif); font-weight:500; font-size:clamp(18px,1.3vw,23px); }
+.co-foot .lkrow{ transition:opacity .15s ease; }
 .co-foot .lkrow:hover .val{ text-decoration:underline; text-underline-offset:4px; }
+.co-foot .lkrow.pressed{ opacity:.55; }
 @media (max-width:820px){ .co-foot{ flex-direction:column; align-items:flex-start; gap:18px; } .co-inner{ padding:14vh 8vw 9vh; } }
 
 /* ---------- Reproductor (modal) ---------- */
